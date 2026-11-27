@@ -1,0 +1,45 @@
+// رسائل بنفس شكل رسائل QIB الحقيقية بالضبط (الأسطر والكلمات والمسافات)،
+// لكن المبالغ والرصيد ورقم الحساب واسم المحل كلها مغيّرة، عشان المستودع عام.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseBankSms } from '../parser.js';
+import { guessCategory } from '../logic.js';
+
+const NOW = new Date(2026, 10, 27, 18, 0).getTime();
+
+const SALARY = `إيداع الراتب بمبلغ 9,876.00 QAR
+إلى الحساب الجاري 000000***00
+الرصيد الجديد: 12,345.67 QAR
+26/11/26 04:48`;
+
+const PURCHASE = `تم خصم QAR 30.50
+من بطاقة ***0 لدى SAMPLE SUPERMARKET       DOHA من الحساب الجاري 000000***00
+الرصيد الجديد: 12,315.17 QAR
+في حال الشك في العملية يرجى الاتصال 40000000
+27/11/26 12:16`;
+
+test('شكل QIB: إيداع الراتب', () => {
+  const r = parseBankSms(SALARY, NOW);
+  assert.equal(r.ok, true);
+  assert.equal(r.kind, 'in');
+  assert.equal(r.sub, 'salary');
+  assert.equal(r.amount, 9876);
+  assert.equal(r.currency, 'QAR');
+  assert.equal(r.balance, 12345.67);
+  const d = new Date(r.date);
+  assert.deepEqual([d.getDate(), d.getMonth(), d.getHours(), d.getMinutes()], [26, 10, 4, 48]);
+});
+
+test('شكل QIB: خصم من البطاقة', () => {
+  const r = parseBankSms(PURCHASE, NOW);
+  assert.equal(r.ok, true);
+  assert.equal(r.kind, 'out');
+  assert.equal(r.sub, 'purchase');
+  assert.equal(r.amount, 30.5);
+  assert.equal(r.currency, 'QAR');
+  assert.equal(r.merchant, 'SAMPLE SUPERMARKET');
+  assert.equal(r.balance, 12315.17);
+  const d = new Date(r.date);
+  assert.deepEqual([d.getDate(), d.getMonth(), d.getHours(), d.getMinutes()], [27, 10, 12, 16]);
+  assert.equal(guessCategory(r.merchant), 'shopping');
+});
