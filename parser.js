@@ -53,7 +53,9 @@ function cleanMerchant(s) {
        .replace(/[*#]+/g, ' ')
        .replace(/\s{2,}/g, ' ')
        .replace(/^[\s:\-–]+|[\s:\-–.,،]+$/g, '')
+       .replace(/\s*عن\s+طريق.*$/, '')                     // «عن طريق الجوال المصرفي»
        .replace(/\s+(?:DOHA|DOHA QA|QA|QAT|الدوحة)$/i, '')  // QIB تكتب المدينة بعد اسم المحل
+       .replace(/^(.{8,}\S)DOHA$/i, '$1')                   // أحيانًا المدينة لاصقة: «UMMAL AMDOHA»
        .trim();
   if (!s || /^\d/.test(s) || s.length < 2) return '';
   return s.slice(0, 40);
@@ -61,7 +63,7 @@ function cleanMerchant(s) {
 
 function findMerchant(t, kind) {
   const stopEn = String.raw`(?=\s+(?:on|for|using|with|via|dated?|at\s+\d|ref|from\s+card|by)\b|[.,;|\n]|\s+\d{1,2}[\/\-.]\d|\s+(?:avail|bal)|$)`;
-  const stopAr = String.raw`(?=\s+(?:بتاريخ|بمبلغ|الرصيد|رصيدك|المتاح|في\s+\d|يوم|الساعة|باستخدام|ببطاقة|بطاقة|من\s+(?:ال)?حساب|من\s+(?:ال)?بطاقة)|[.,،;|\n]|$)`;
+  const stopAr = String.raw`(?=\s+(?:بتاريخ|بمبلغ|الرصيد|رصيدك|المتاح|في\s+\d|يوم|الساعة|باستخدام|ببطاقة|بطاقة|عن\s+طريق|من\s+(?:ال)?حساب|من\s+(?:ال)?بطاقة)|[.,،;|\n]|$)`;
   const pats = [
     new RegExp(String.raw`(?:merchant|merchant name|store)\s*[:\-]\s*(.+?)` + stopEn, 'i'),
     new RegExp(String.raw`(?:التاجر|المتجر|اسم التاجر|الجهة)\s*[:\-]?\s*(.+?)` + stopAr, 'i'),

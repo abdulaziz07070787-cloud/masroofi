@@ -1,5 +1,5 @@
 // يخلّي التطبيق يفتح بدون نت. غيّر الرقم لما تتغيّر الملفات.
-const CACHE = 'masroofi-v2';
+const CACHE = 'masroofi-v3';
 const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'parser.js', 'logic.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png'];
 
 self.addEventListener('install', e => {

@@ -27,7 +27,7 @@ const KEYWORDS = [
   ['health', /pharma|pharmacy|clinic|hospital|medical|dental|صيدلية|مستشفى|عيادة/i],
   ['fun', /netflix|spotify|shahid|osn|playstation|steam|cinema|novo|vox|apple\.com|itunes|google\s?play|سينما/i],
   ['food', /restaurant|cafe|caf[eé]|coffee|starbucks|tim hortons|costa|mcdonald|kfc|burger|pizza|shawarma|bakery|karak|مطعم|كافيه|قهوة|شاورما|كرك/i],
-  ['shopping', /lulu|carrefour|monoprix|al ?meera|almeera|spar|grand ?mall|hypermarket|supermarket|amazon|noon|shein|ikea|zara|h&m|centrepoint|mall|لولو|كارفور|الميرة|مول/i],
+  ['shopping', /lulu|carrefour|monoprix|al ?meera|almeera|spar|grand ?mall|hypermarket|supermarket|regency|exprs|express|grocery|baqala|بقالة|تموينات|amazon|noon|shein|ikea|zara|h&m|centrepoint|mall|لولو|كارفور|الميرة|مول/i],
 ];
 
 export const normMerchant = m => (m || '').toLowerCase().replace(/[^a-z0-9؀-ۿ]+/g, ' ').replace(/\b\d+\b/g, '').replace(/\s+/g, ' ').trim();
@@ -95,6 +95,30 @@ export function topMerchant(txs) {
     m[k].v += t.amount; m[k].n += 1;
   }
   return Object.values(m).sort((a, b) => b.v - a.v)[0] || null;
+}
+
+// دمج نسخة احتياطية مع البيانات الحالية بدون تكرار (نفس المعرّف، أو نفس الوقت والمبلغ والمحل)
+export function mergeData(cur, inc) {
+  const key = t => `${t.date}|${t.amount}|${normMerchant(t.merchant)}|${t.kind}`;
+  const ids = new Set(cur.tx.map(t => t.id)), keys = new Set(cur.tx.map(key));
+  const tx = [...cur.tx, ...inc.tx.filter(t => !ids.has(t.id) && !keys.has(key(t)))]
+    .sort((a, b) => new Date(b.date) - new Date(a.date));
+  const goalIds = new Set(cur.goals.map(g => g.id));
+  const saveIds = new Set(cur.saves.map(v => v.id));
+  const newSaves = inc.saves.filter(v => !saveIds.has(v.id));
+  const goals = [...cur.goals.map(g => ({ ...g })), ...inc.goals.filter(g => !goalIds.has(g.id)).map(g => ({ ...g, saved: 0 }))];
+  // رصيد الأهداف = مجموع حركاتها، عشان الدمج يبقى صحيح
+  const saves = [...cur.saves, ...newSaves];
+  for (const g of goals) { const s = saves.filter(v => v.goalId === g.id).reduce((a, v) => a + v.amount, 0); if (saves.some(v => v.goalId === g.id)) g.saved = s; }
+  const bal = [cur.lastBalance, inc.lastBalance].filter(Boolean).sort((a, b) => new Date(b.date) - new Date(a.date))[0] || null;
+  return {
+    ...cur,
+    settings: cur.settings.income > 0 ? cur.settings : inc.settings,
+    tx, goals, saves,
+    learned: { ...inc.learned, ...cur.learned },
+    seen: [...new Set([...cur.seen, ...inc.seen])],
+    lastBalance: bal,
+  };
 }
 
 // هل الدخل الوارد هو الراتب؟ (قريب من يوم الراتب ومبلغه قريب من الدخل)

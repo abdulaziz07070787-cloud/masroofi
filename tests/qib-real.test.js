@@ -18,6 +18,15 @@ const PURCHASE = `تم خصم QAR 30.50
 في حال الشك في العملية يرجى الاتصال 40000000
 27/11/26 12:16`;
 
+test('شكل QIB: تنظيف اسم المحل', () => {
+  const a = parseBankSms('تم خصم QAR 99.00\nمن الحساب الجاري 000000***00 لدى Ooredoo عن طريق الجوال المصرفي\n29/11/26 08:52', NOW);
+  assert.equal(a.merchant, 'Ooredoo');
+  assert.equal(guessCategory(a.merchant), 'bills');
+  const b = parseBankSms('تم خصم QAR 12.00\nمن بطاقة ***0 لدى SAMPLE EXPRS UMMAL AMDOHA من الحساب الجاري 000000***00\n29/11/26 22:15', NOW);
+  assert.equal(b.merchant, 'SAMPLE EXPRS UMMAL AM');
+  assert.equal(guessCategory(b.merchant), 'shopping');
+});
+
 test('شكل QIB: إيداع الراتب', () => {
   const r = parseBankSms(SALARY, NOW);
   assert.equal(r.ok, true);

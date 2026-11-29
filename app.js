@@ -1,5 +1,5 @@
 import { parseBankSms, hashText } from './parser.js';
-import { CATS, IN_CATS, catById, guessCategory, normMerchant, summary, byCategory, topMerchant, previousPeriod, looksLikeSalary } from './logic.js';
+import { CATS, IN_CATS, catById, guessCategory, normMerchant, summary, byCategory, topMerchant, previousPeriod, looksLikeSalary, mergeData } from './logic.js';
 
 // ---------- الحفظ (في الجوال فقط) ----------
 const KEY = 'masroofi.v1';
@@ -153,12 +153,21 @@ function txRow(t) {
   return `<button class="tx" data-tx="${t.id}"><div class="ic" style="background:${c.bg}">${c.ic}</div><div class="n"><b>${esc(t.merchant || c.name)}</b><span>${c.name} · ${timeLabel(t.date)}${sub}${sms}</span></div><div class="amt ${cls} num">${sign}${money(t.amount)}</div></button>`;
 }
 
+// أيقونة «تطبيق ويب» في آيفون لها تخزين منفصل عن Safari، ورسائل الاختصار تروح لـ Safari.
+const isStandalone = () => window.navigator.standalone === true || window.matchMedia?.('(display-mode: standalone)').matches;
+function standaloneWarning() {
+  if (!isStandalone()) return '';
+  return `<div class="warn" style="line-height:1.7">⚠️ فاتح التطبيق كـ«تطبيق ويب»، فرسائل البنك ما توصل هنا.<br>
+  امسح هالأيقونة، وافتح الرابط في Safari ← مشاركة ← «إضافة إلى الشاشة الرئيسية»، وطفّ خيار <b>«فتح كتطبيق ويب»</b>.<br>
+  إذا عندك صرف هنا بس: الإعدادات ⚙️ ← «خذ نسخة»، وبعدها في Safari «ضيف من نسخة».</div>`;
+}
+
 function homeView() {
   const s = summary(state);
   const pct = Math.min(100, Math.max(0, (s.spent + s.saved) / Math.max(1, s.total) * 100));
   const recent = state.tx.slice(0, 5);
   const bal = state.lastBalance ? `<div class="card today"><div><div class="muted">رصيدك بالبنك (من آخر رسالة)</div><div class="num" style="font-weight:700;font-size:18px">${money(state.lastBalance.amount)} ر.ق</div></div><div class="muted">${dayLabel(state.lastBalance.date)}</div></div>` : '';
-  return `<div class="top"><h2>هلا 👋</h2><div class="tools"><span class="chip">باقي ${s.p.daysLeft} ${s.p.daysLeft === 1 ? 'يوم' : s.p.daysLeft <= 10 ? 'أيام' : 'يوم'} على الراتب</span><button class="iconbtn" id="settings" aria-label="الإعدادات">⚙️</button></div></div>
+  return `${standaloneWarning()}<div class="top"><h2>هلا 👋</h2><div class="tools"><span class="chip">باقي ${s.p.daysLeft} ${s.p.daysLeft === 1 ? 'يوم' : s.p.daysLeft <= 10 ? 'أيام' : 'يوم'} على الراتب</span><button class="iconbtn" id="settings" aria-label="الإعدادات">⚙️</button></div></div>
   <div class="card hero ${s.remaining < 0 ? 'neg' : ''}">
     <div class="k">${s.remaining < 0 ? 'تجاوزت ميزانية الشهر بـ' : 'الباقي لهالشهر'}</div>
     <div class="big num"><span class="ltr">${money(Math.abs(s.remaining))}</span> <small>ر.ق</small></div>
@@ -387,7 +396,8 @@ function settingsSheet() {
     <button class="btn" id="x-ok" style="margin-top:12px">حفظ</button>
     <div class="sec" style="margin-top:18px">نسخة احتياطية</div>
     <p class="muted">بياناتك في هالجوال بس. خذ نسخة كل فترة واحفظها في «الملفات».</p>
-    <div class="row2"><button class="btn ghost" id="x-exp">خذ نسخة</button><button class="btn ghost" id="x-imp">رجّع نسخة</button></div>
+    <div class="row2"><button class="btn ghost" id="x-exp">خذ نسخة</button><button class="btn ghost" id="x-imp">ضيف من نسخة</button></div>
+    <p class="muted" style="margin-top:6px">«ضيف من نسخة» يضيف اللي في النسخة على اللي عندك، وما يكرر نفس العملية.</p>
     <input type="file" id="x-file" accept="application/json,.json" hidden>
     <div class="sec" style="margin-top:18px">بداية جديدة</div>
     <button class="btn danger" id="x-wipe">امسح كل شي</button>`, o => {
@@ -411,8 +421,9 @@ function settingsSheet() {
       try {
         const j = JSON.parse(await e.target.files[0].text());
         if (j.app !== 'masroofi' || !j.data?.settings) throw 0;
-        if (!confirm('ترجّع هالنسخة؟ بتنمسح البيانات الحالية.')) return;
-        state = { ...blank(), ...j.data, view: 'home' }; save(); closeSheet(); render(); toast('رجعت النسخة ✅');
+        const before = state.tx.length;
+        state = { ...mergeData({ ...blank(), ...state }, { ...blank(), ...j.data }), view: 'home' };
+        save(); closeSheet(); render(); toast(`انضاف ${state.tx.length - before} عملية من النسخة ✅`);
       } catch { toast('هذا الملف مو نسخة من مصروفي.'); }
     };
     o.querySelector('#x-wipe').onclick = () => {

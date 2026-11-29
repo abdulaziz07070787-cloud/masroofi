@@ -1,6 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { periodFor, summary, guessCategory, looksLikeSalary, byCategory } from '../logic.js';
+import { periodFor, summary, guessCategory, looksLikeSalary, byCategory, mergeData } from '../logic.js';
+
+test('دمج نسخة بدون تكرار', () => {
+  const base = { settings: { income: 0, payday: 27 }, tx: [], goals: [], saves: [], learned: {}, seen: [], lastBalance: null };
+  const t1 = { id: 'a', date: '2026-11-29T05:52:00.000Z', amount: 284.8, merchant: 'Ooredoo', kind: 'out' };
+  const t2 = { id: 'b', date: '2026-11-29T05:52:00.000Z', amount: 365, merchant: 'Ooredoo', kind: 'out' };
+  const t1copy = { ...t1, id: 'z' }; // نفس العملية انضافت في المكانين
+  const cur = { ...base, settings: { income: 16000, payday: 27 }, tx: [t1], seen: ['h1'], goals: [{ id: 'g', saved: 100 }], saves: [{ id: 's1', goalId: 'g', amount: 100, date: t1.date }] };
+  const inc = { ...base, tx: [t1copy, t2], seen: ['h1', 'h2'], learned: { x: 'fun' }, saves: [{ id: 's1', goalId: 'g', amount: 100, date: t1.date }, { id: 's2', goalId: 'g', amount: 50, date: t1.date }], goals: [{ id: 'g', saved: 150 }], lastBalance: { amount: 10, date: t1.date } };
+  const m = mergeData(cur, inc);
+  assert.equal(m.tx.length, 2);
+  assert.deepEqual(m.seen.sort(), ['h1', 'h2']);
+  assert.equal(m.settings.income, 16000);
+  assert.equal(m.goals[0].saved, 150);
+  assert.equal(m.learned.x, 'fun');
+  assert.equal(m.lastBalance.amount, 10);
+});
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
 
