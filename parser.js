@@ -62,8 +62,8 @@ function cleanMerchant(s) {
 }
 
 function findMerchant(t, kind) {
-  const stopEn = String.raw`(?=\s+(?:on|for|using|with|via|dated?|at\s+\d|ref|from\s+card|by)\b|[.,;|\n]|\s+\d{1,2}[\/\-.]\d|\s+(?:avail|bal)|$)`;
-  const stopAr = String.raw`(?=\s+(?:بتاريخ|بمبلغ|الرصيد|رصيدك|المتاح|في\s+\d|يوم|الساعة|باستخدام|ببطاقة|بطاقة|عن\s+طريق|من\s+(?:ال)?حساب|من\s+(?:ال)?بطاقة)|[.,،;|\n]|$)`;
+  const stopEn = String.raw`(?=\s+(?:on|for|using|with|via|dated?|at\s+\d|ref|from\s+card|by)\b|[,;|\n]|\.(?=\s|$)|\s+\d{1,2}[\/\-.]\d|\s+(?:avail|bal)|$)`;
+  const stopAr = String.raw`(?=\s+(?:بتاريخ|بمبلغ|الرصيد|رصيدك|المتاح|في\s+\d|يوم|الساعة|باستخدام|ببطاقة|بطاقة|عن\s+طريق|من\s+(?:ال)?حساب|من\s+(?:ال)?بطاقة)|[,،;|\n]|\.(?=\s|$)|$)`;
   const pats = [
     new RegExp(String.raw`(?:merchant|merchant name|store)\s*[:\-]\s*(.+?)` + stopEn, 'i'),
     new RegExp(String.raw`(?:التاجر|المتجر|اسم التاجر|الجهة)\s*[:\-]?\s*(.+?)` + stopAr, 'i'),
@@ -147,7 +147,7 @@ export function parseBankSms(raw, now = Date.now()) {
   else return { ok: false, reason: 'unknown' };
 
   // آخر أرقام البطاقة/الحساب (عشان نعرف أي بطاقة)، ونوع البطاقة
-  const cardM = t.match(/(?:بطاقة|البطاقة|card)[^\d*\n]{0,25}[*xX•]+\s*(\d{1,4})/i);
+  const cardM = t.match(/(?:بطاقة|البطاقة|card)[^\d*\n]{0,25}[*xX•]+\s*(\d{1,4})/i) || t.match(/(?:بطاقة|البطاقة|card)[^\d*\n]{0,25}(\d{1,4})[*xX•]+/i);
   const accM = t.match(/(?:حساب|الحساب|account|a\/c|acct)[^\d*\n]{0,25}\d*[*xX•]+\s*(\d{1,4})/i);
   const isCredit = /ائتمان|ائتمانية|credit\s*card/i.test(t);
   if (/سداد|repayment|payment\s+to\s+(?:your\s+)?(?:credit\s+)?card/i.test(t) && /بطاقة|card/i.test(t) && kind === 'out' && !/شراء|purchase/i.test(t)) sub = 'cardpay';

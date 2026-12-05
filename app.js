@@ -46,7 +46,7 @@ function addFromSms(text, src) {
   if (state.seen.includes(h)) return { dup: true };
   const r = parseBankSms(text);
   if (!r.ok) return { fail: r.reason };
-  if (r.balance != null) state.lastBalance = { amount: r.balance, date: r.date };
+  if (r.balance != null && !r.isCredit) state.lastBalance = { amount: r.balance, date: r.date };
   const t = addTx({ ...r, src });
   state.seen.push(h);
   if (state.seen.length > 2000) state.seen = state.seen.slice(-1500);

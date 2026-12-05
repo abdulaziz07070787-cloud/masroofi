@@ -62,3 +62,25 @@ test('شكل QIB: آخر أرقام البطاقة والحساب', () => {
   assert.equal(v.cardHint, '23');
   assert.equal(v.isCredit, true);
 });
+
+// نفس شكل رسالة الفيزا من QIB (الأرقام وهمية)
+const VISA = `خصم QAR 69.99
+من البطاقة الائتمانية **1234
+لدى APPLE.COM/BILL ITUNES.COM
+الرصيد: QAR 4,000.00
+للإستفسار 40000000
+05/12/26 10:25`;
+
+test('شكل QIB: خصم من البطاقة الائتمانية', () => {
+  const r = parseBankSms(VISA, new Date(2026, 11, 5, 12).getTime());
+  assert.equal(r.ok, true);
+  assert.equal(r.kind, 'out');
+  assert.equal(r.amount, 69.99);
+  assert.equal(r.merchant, 'APPLE.COM/BILL ITUNES.COM');
+  assert.equal(r.balance, 4000);
+  assert.equal(r.isCredit, true);
+  assert.equal(r.cardHint, '1234');
+  assert.equal(guessCategory(r.merchant), 'fun');
+  const d = new Date(r.date);
+  assert.deepEqual([d.getDate(), d.getMonth(), d.getHours(), d.getMinutes()], [5, 11, 10, 25]);
+});
