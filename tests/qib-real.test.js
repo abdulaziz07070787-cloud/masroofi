@@ -52,3 +52,13 @@ test('شكل QIB: خصم من البطاقة', () => {
   assert.deepEqual([d.getDate(), d.getMonth(), d.getHours(), d.getMinutes()], [27, 10, 12, 16]);
   assert.equal(guessCategory(r.merchant), 'shopping');
 });
+
+test('شكل QIB: آخر أرقام البطاقة والحساب', () => {
+  const r = parseBankSms(PURCHASE, NOW);
+  assert.equal(r.cardHint, '0');
+  assert.equal(r.accountHint, '00');
+  assert.equal(r.isCredit, false);
+  const v = parseBankSms('تم خصم QAR 75.00 من بطاقة الائتمان ***23 لدى SAMPLE CAFE\n02/12/26 10:00', NOW);
+  assert.equal(v.cardHint, '23');
+  assert.equal(v.isCredit, true);
+});

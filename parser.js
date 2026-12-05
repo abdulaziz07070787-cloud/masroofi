@@ -146,9 +146,18 @@ export function parseBankSms(raw, now = Date.now()) {
   else if (OUT_KEY.test(t)) { kind = 'out'; sub = /transfer|تحويل|حوالة/i.test(t) && !/purchase|شراء/i.test(t) ? 'transfer' : 'purchase'; }
   else return { ok: false, reason: 'unknown' };
 
+  // آخر أرقام البطاقة/الحساب (عشان نعرف أي بطاقة)، ونوع البطاقة
+  const cardM = t.match(/(?:بطاقة|البطاقة|card)[^\d*\n]{0,25}[*xX•]+\s*(\d{1,4})/i);
+  const accM = t.match(/(?:حساب|الحساب|account|a\/c|acct)[^\d*\n]{0,25}\d*[*xX•]+\s*(\d{1,4})/i);
+  const isCredit = /ائتمان|ائتمانية|credit\s*card/i.test(t);
+  if (/سداد|repayment|payment\s+to\s+(?:your\s+)?(?:credit\s+)?card/i.test(t) && /بطاقة|card/i.test(t) && kind === 'out' && !/شراء|purchase/i.test(t)) sub = 'cardpay';
+
   return {
     ok: true,
     kind, sub,
+    cardHint: cardM ? cardM[1] : null,
+    accountHint: accM ? accM[1] : null,
+    isCredit,
     amount: Math.round(main.amount * 100) / 100,
     currency: main.currency,
     merchant: sub === 'atm' ? 'سحب صراف' : findMerchant(t, kind),
